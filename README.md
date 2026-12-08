@@ -21,7 +21,7 @@ Built for SEN5002 Agile Development and DevOps (PORT1).
 docker compose up -d --build
 ```
 
-Open http://localhost:8080. Stop it with `docker compose down`.
+Open http://localhost:8080. Stop it with `"docker compose down"`.
 
 ### With Maven / Java
 
