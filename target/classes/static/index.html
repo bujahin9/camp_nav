@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Campus Navigation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #555;
+        }
+        .filter {
+            margin-bottom: 20px;
+            display: block;
+        }
+        .result-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .result-card h3 {
+            margin: 0 0 5px 0;
+            color: #333;
+        }
+        .result-card p {
+            margin: 5px 0;
+            color: #666;
+        }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: white;
+            background-color: #4CAF50;
+        }
+        .tag-red {
+            background-color: #f44336;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #333;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        .admin-toggle {
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+        .admin-toggle.active {
+            background-color: #b26a00;
+        }
+        .admin-panel {
+            background: #fff8e6;
+            border: 1px solid #e0b252;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .admin-panel h2 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+            color: #333;
+        }
+        .admin-panel .row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .admin-panel .row > label {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            font-size: 14px;
+            color: #444;
+            gap: 4px;
+        }
+        .admin-panel input[type="text"],
+        .admin-panel input[type="password"],
+        .admin-panel input[type="number"] {
+            padding: 8px;
+            font-size: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .admin-panel .actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .link-button {
+            background: none;
+            color: #333;
+            text-decoration: underline;
+            padding: 0;
+            font-size: 14px;
+        }
+        .link-button:hover {
+            background: none;
+            color: #000;
+        }
+        .message {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .message.ok {
+            color: #2e7d32;
+        }
+        .message.error {
+            color: #c62828;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Smart Campus Navigation</h1>
+        <button id="adminToggle" class="admin-toggle" onclick="toggleAdminPanel()">Admin mode</button>
+    </div>
+
+    <!-- Admin panel: hidden until "Admin mode" is clicked -->
+    <div id="adminPanel" class="admin-panel hidden">
+        <!-- Step 1: admin login -->
+        <form id="adminLogin" onsubmit="adminLogin(event)">
+            <h2>Admin login</h2>
+            <div class="row">
+                <label>Admin ID
+                    <input type="text" id="adminId" autocomplete="username" required>
+                </label>
+                <label>Password
+                    <input type="password" id="adminPassword" autocomplete="current-password" required>
+                </label>
+            </div>
+            <button type="submit">Log in</button>
+            <div id="loginMessage" class="message"></div>
+        </form>
+
+        <!-- Step 2: add a new room (shown after signing in) -->
+        <form id="addRoomForm" class="hidden" onsubmit="addRoom(event)">
+            <h2>Add a new room</h2>
+            <div class="row">
+                <label>Room code
+                    <input type="text" id="roomCode" placeholder="e.g. B1.12" required>
+                </label>
+                <label>Building
+                    <input type="text" id="roomBuilding" placeholder="e.g. B Block" required>
+                </label>
+            </div>
+            <div class="row">
+                <label>Floor
+                    <input type="number" id="roomFloor" min="0" value="0" required>
+                </label>
+                <label>Facilities
+                    <input type="text" id="roomFacilities" placeholder="e.g. Seminar room" required>
+                </label>
+            </div>
+            <label class="filter">
+                <input type="checkbox" id="roomAccessible"> Step-free access
+            </label>
+            <div class="actions">
+                <button type="submit">Add room</button>
+                <button type="button" class="link-button" onclick="adminLogout()">Log out</button>
+            </div>
+            <div id="addMessage" class="message"></div>
+        </form>
+    </div>
+
+    <p>Search for a room by its code, building, or facility.</p>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="e.g. T2.04, Library, Cafe..." onkeydown="if(event.key==='Enter') search()">
+        <button onclick="search()">Search</button>
+    </div>
+
+    <label class="filter">
+        <input type="checkbox" id="accessibleBox" onchange="search()"> Show accessible locations only
+    </label>
+
+    <div id="results"></div>
+
+    <script>
+        // Escape text before putting it in the page (prevents HTML/script injection)
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        // Simple function to call the server and show results
+        async function search() {
+            const query = document.getElementById("searchInput").value;
+            const accessible = document.getElementById("accessibleBox").checked;
+            
+            const resultsDiv = document.getElementById("results");
+
+            let data;
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&accessible=${accessible}`);
+                if (!response.ok) {
+                    throw new Error("Server returned " + response.status);
+                }
+                data = await response.json();
+            } catch (err) {
+                resultsDiv.innerHTML = "<p>Could not load results. Is the server running?</p>";
+                return;
+            }
+            
+            if (data.length === 0) {
+                resultsDiv.innerHTML = "<p>No results found.</p>";
+                return;
+            }
+
+            let html = "";
+            for (let i = 0; i < data.length; i++) {
+                const room = data[i];
+                const tagClass = room.accessible ? "tag" : "tag tag-red";
+                const tagText = room.accessible ? "Step-free" : "Not step-free";
+                
+                html += `
+                    <div class="result-card">
+                        <h3>${escapeHtml(room.code)} - ${escapeHtml(room.building)}</h3>
+                        <p>Floor: ${escapeHtml(room.floor)} | Facilities: ${escapeHtml(room.facilities)}</p>
+                        <span class="${tagClass}">${tagText}</span>
+                    </div>
+                `;
+            }
+            resultsDiv.innerHTML = html;
+        }
+
+        // ---------------- Admin mode ----------------
+        // After login the server gives a session key. It is kept only for this
+        // browser tab (cleared when the tab closes) and expires on the server after 1 hour.
+        const TOKEN_KEY = "campusAdminSession";
+
+        function showMessage(id, text, ok) {
+            const el = document.getElementById(id);
+            el.textContent = text;
+            el.className = "message " + (ok ? "ok" : "error");
+        }
+
+        function updateAdminView() {
+            const signedIn = sessionStorage.getItem(TOKEN_KEY) !== null;
+            document.getElementById("adminLogin").classList.toggle("hidden", signedIn);
+            document.getElementById("addRoomForm").classList.toggle("hidden", !signedIn);
+        }
+
+        async function toggleAdminPanel() {
+            const panel = document.getElementById("adminPanel");
+            const isHidden = panel.classList.toggle("hidden");
+            document.getElementById("adminToggle").classList.toggle("active", !isHidden);
+            document.getElementById("adminToggle").textContent = isHidden ? "Admin mode" : "Close admin";
+
+            // If we have a saved session, check it's still valid on the server
+            const saved = sessionStorage.getItem(TOKEN_KEY);
+            if (!isHidden && saved !== null) {
+                try {
+                    const response = await fetch("/api/admin/verify", {
+                        headers: { "Authorization": "Bearer " + saved }
+                    });
+                    if (!response.ok) {
+                        sessionStorage.removeItem(TOKEN_KEY);
+                    }
+                } catch (err) {
+                    // Server unreachable: leave the session; adding a room will report the error
+                }
+            }
+            updateAdminView();
+        }
+
+        async function adminLogin(event) {
+            event.preventDefault();
+            const id = document.getElementById("adminId").value.trim();
+            const passwordBox = document.getElementById("adminPassword");
+            try {
+                const response = await fetch("/api/admin/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id: id, password: passwordBox.value })
+                });
+                passwordBox.value = "";
+                if (response.ok) {
+                    const data = await response.json();
+                    sessionStorage.setItem(TOKEN_KEY, data.token);
+                    document.getElementById("adminId").value = "";
+                    showMessage("loginMessage", "", true);
+                    updateAdminView();
+                } else {
+                    showMessage("loginMessage", "Incorrect ID or password.", false);
+                }
+            } catch (err) {
+                showMessage("loginMessage", "Could not reach the server.", false);
+            }
+        }
+
+        async function adminLogout() {
+            const saved = sessionStorage.getItem(TOKEN_KEY);
+            sessionStorage.removeItem(TOKEN_KEY);
+            showMessage("addMessage", "", true);
+            updateAdminView();
+            if (saved !== null) {
+                try {
+                    await fetch("/api/admin/logout", {
+                        method: "POST",
+                        headers: { "Authorization": "Bearer " + saved }
+                    });
+                } catch (err) {
+                    // Ignore: the session will expire on the server anyway
+                }
+            }
+        }
+
+        async function addRoom(event) {
+            event.preventDefault();
+            const room = {
+                code: document.getElementById("roomCode").value.trim(),
+                building: document.getElementById("roomBuilding").value.trim(),
+                floor: parseInt(document.getElementById("roomFloor").value, 10),
+                facilities: document.getElementById("roomFacilities").value.trim(),
+                accessible: document.getElementById("roomAccessible").checked
+            };
+
+            try {
+                const response = await fetch("/api/admin/add-room", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + sessionStorage.getItem(TOKEN_KEY)
+                    },
+                    body: JSON.stringify(room)
+                });
+                const text = await response.text();
+
+                if (response.status === 401) {
+                    // Token no longer valid: send the admin back to the sign-in step
+                    sessionStorage.removeItem(TOKEN_KEY);
+                    updateAdminView();
+                    showMessage("loginMessage", "Session expired. Please log in again.", false);
+                    return;
+                }
+                if (!response.ok) {
+                    showMessage("addMessage", text, false);
+                    return;
+                }
+
+                showMessage("addMessage", `Room ${room.code} added.`, true);
+                document.getElementById("addRoomForm").reset();
+
+                // Show the new room straight away in the results
+                document.getElementById("searchInput").value = room.code;
+                search();
+            } catch (err) {
+                showMessage("addMessage", "Could not reach the server.", false);
+            }
+        }
+    </script>
+</body>
+</html>
