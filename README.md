@@ -1,4 +1,5 @@
 # Smart Campus Navigation System
+Final version for submission.
 
 A client-server web application that helps students and visitors find rooms and facilities on campus.
 Built for SEN5002 Agile Development and DevOps (PORT1).
